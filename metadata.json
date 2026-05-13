@@ -1,0 +1,6 @@
+{
+  "name": "AGRI-SYNC",
+  "description": "An intelligent agriculture engine for crop yield prediction, disease detection, and real-time farmer advisory using AI.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["AI-powered crop analysis", "Disease detection", "Market price tracking"]
+}

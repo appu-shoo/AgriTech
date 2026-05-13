@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-agri-bg: #0F172A;
+  --color-agri-primary: #10b981; /* emerald-500 */
+  --color-agri-sidebar: #020617; /* slate-950 */
+  --color-agri-card: #0F172A; /* slate-900 */
+  --color-agri-border: #1e293b; /* slate-800 */
+  --color-agri-accent: #10b981;
+}
+
+body {
+  background-color: var(--color-agri-bg);
+  color: #e2e8f0; /* slate-200 */
+  font-family: var(--font-sans);
+}
+
+.geometric-grid {
+  background-image: 
+    linear-gradient(rgba(16, 185, 129, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.glow-emerald {
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+}
+
+.card-shadow {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+/* Custom scrollbar for high-tech feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-agri-sidebar);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-agri-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-agri-primary);
+}
+

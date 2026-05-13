@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+             (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'farmer') == 'admin');
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role']) &&
+             data.keys().size() <= 8 &&
+             data.id == request.auth.uid &&
+             data.name is string && data.name.size() > 0 &&
+             data.email is string &&
+             data.role in ['farmer', 'admin'];
+    }
+
+    function isValidAdvisory(data) {
+      return data.keys().hasAll(['message', 'type', 'region', 'priority', 'createdAt']) &&
+             data.keys().size() <= 6 &&
+             data.message is string &&
+             data.type is string &&
+             data.region is string &&
+             data.priority is string &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidDetection(data) {
+      return data.keys().hasAll(['userId', 'diseaseName', 'createdAt']) &&
+             data.keys().size() <= 8 &&
+             data.userId == request.auth.uid &&
+             data.diseaseName is string &&
+             data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || (userId != request.auth.uid && isAdmin()));
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && 
+                    incoming().role == existing().role && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'phone']);
+      allow delete: if isAdmin();
+    }
+
+    match /crops/{cropId} {
+      allow read: if true; 
+      allow write: if isAdmin();
+    }
+
+    match /fertilizers/{fertId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /advisories/{advisoryId} {
+      allow read: if true; 
+      allow create, update: if isAdmin() && isValidAdvisory(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /detections/{detectionId} {
+      allow read: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidDetection(incoming());
+      allow update: if false; 
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

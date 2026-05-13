@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["farmer", "admin"] },
+        "location": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Crop": {
+      "title": "Crop",
+      "description": "Information about a crop",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "season": { "type": "string", "enum": ["Rabi", "Kharif", "Zaid"] },
+        "type": { "type": "string" },
+        "duration": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["name", "season"]
+    },
+    "Fertilizer": {
+      "title": "Fertilizer",
+      "description": "Information about a fertilizer",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "usage": { "type": "string" },
+        "stock": { "type": "string" }
+      },
+      "required": ["name", "type"]
+    },
+    "Advisory": {
+      "title": "Advisory",
+      "description": "Emergency advisory message",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["pest", "weather", "market"] },
+        "region": { "type": "string" },
+        "priority": { "type": "string", "enum": ["high", "normal"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["message", "type", "region", "priority", "createdAt"]
+    },
+    "Detection": {
+      "title": "Detection",
+      "description": "Record of a disease detection analysis",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "diseaseName": { "type": "string" },
+        "description": { "type": "string" },
+        "warning": { "type": "string" },
+        "treatment": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "diseaseName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/crops/{cropId}": {
+      "schema": "Crop",
+      "description": "Master crop database"
+    },
+    "/fertilizers/{fertId}": {
+      "schema": "Fertilizer",
+      "description": "Master fertilizer database"
+    },
+    "/advisories/{advisoryId}": {
+      "schema": "Advisory",
+      "description": "Emergency advisories"
+    },
+    "/detections/{detectionId}": {
+      "schema": "Detection",
+      "description": "History of disease detections"
+    }
+  }
+}

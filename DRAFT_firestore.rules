@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      // In a real app, you'd check a dedicated 'admins' collection or a field in user profile.
+      // For this project, we check the /users/{uid} role.
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role']) &&
+             data.keys().size() <= 7 &&
+             data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() > 0 &&
+             data.role in ['farmer', 'admin'] &&
+             (!('location' in data) || data.location is string) &&
+             (!('phone' in data) || data.phone is string) &&
+             (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidCrop(data) {
+      return data.keys().hasAll(['name', 'season']) &&
+             data.keys().size() <= 5 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.season in ['Rabi', 'Kharif', 'Zaid'] &&
+             (!('type' in data) || data.type is string) &&
+             (!('duration' in data) || data.duration is string) &&
+             (!('description' in data) || data.description is string);
+    }
+
+    function isValidFertilizer(data) {
+      return data.keys().hasAll(['name', 'type']) &&
+             data.keys().size() <= 4 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.type is string &&
+             (!('usage' in data) || data.usage is string) &&
+             (!('stock' in data) || data.stock is string);
+    }
+
+    function isValidAdvisory(data) {
+      return data.keys().hasAll(['message', 'type', 'region', 'priority', 'createdAt']) &&
+             data.keys().size() <= 6 &&
+             data.message is string && data.message.size() <= 500 &&
+             data.type in ['pest', 'weather', 'market'] &&
+             data.region is string &&
+             data.priority in ['high', 'normal'] &&
+             data.createdAt == request.time;
+    }
+
+    function isValidDetection(data) {
+      return data.keys().hasAll(['userId', 'diseaseName', 'createdAt']) &&
+             data.keys().size() <= 7 &&
+             data.userId == request.auth.uid &&
+             data.diseaseName is string && data.diseaseName.size() <= 100 &&
+             data.createdAt == request.time &&
+             (!('description' in data) || data.description is string) &&
+             (!('warning' in data) || data.warning is string) &&
+             (!('treatment' in data) || data.treatment is string) &&
+             (!('imageUrl' in data) || data.imageUrl is string);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming()) && incoming().role == 'farmer'; // Public can only self-register as farmer
+      allow update: if isSignedIn() && isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().role == existing().role && // Role immutability for user
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'phone']);
+      allow delete: if isAdmin();
+    }
+
+    match /crops/{cropId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /fertilizers/{fertId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /advisories/{advisoryId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isValidAdvisory(incoming());
+    }
+
+    match /detections/{detectionId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow create: if isSignedIn() && isValidDetection(incoming());
+      allow update: if false; // History is immutable
+      allow delete: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+    }
+  }
+}
